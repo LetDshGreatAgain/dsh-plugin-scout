@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildIndexDocs, search } from './bm25.js'
+import { buildIndexDocs, expandTerms, search, tokenize } from './bm25.js'
 import type { Entry } from './types.js'
 
 function entry(repo: string, name: string, description: string, keywords: string[] = []): Entry {
@@ -55,5 +55,45 @@ describe('bm25', () => {
   it('splits CJK into single characters so 中文查询也能命中', () => {
     const hits = search(docs, '记忆', 5)
     expect(hits[0]?.id).toBe('acme/memory')
+  })
+})
+
+describe('expandTerms', () => {
+  it('maps 中文口头语到索引里的英文词', () => {
+    expect(expandTerms('记忆')).toContain('memory')
+    expect(expandTerms('邮件')).toContain('email')
+    expect(expandTerms('游戏 开发')).toContain('game')
+  })
+
+  it('maps 英文缩写到全称', () => {
+    expect(expandTerms('pdf')).toContain('document')
+    expect(expandTerms('PPT')).toContain('pptx')
+  })
+
+  it('dedupes and keeps the original tokens', () => {
+    const terms = expandTerms('memory 记忆')
+    expect(terms.filter((t) => t === 'memory')).toHaveLength(1)
+    expect(terms).toContain('记忆')
+  })
+})
+
+describe('tokenize 复数还原', () => {
+  const cases: Array<[string, string, string]> = [
+    ['plugins', 'plugin', 'plugins'],
+    ['hooks', 'hook', 'hooks'],
+    ['stories', 'story', 'stories'],
+  ]
+  for (const [input, singular, original] of cases) {
+    it(`tokenizes ${input} into ${original} + ${singular}`, () => {
+      const tokens = tokenize(input)
+      expect(tokens).toContain(original)
+      expect(tokens).toContain(singular)
+    })
+  }
+
+  it('leaves -ss words and short words alone', () => {
+    expect(tokenize('class')).toEqual(['class'])
+    expect(tokenize('css')).toEqual(['css'])
+    expect(tokenize('ts')).toEqual(['ts'])
   })
 })

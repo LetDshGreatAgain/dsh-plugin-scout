@@ -31,7 +31,7 @@
 | `catalog/types.ts` | 索引最小镜像 | 不依赖 `@dsh-scout/index` 包，避免循环 |
 | `catalog/store.ts` | 缓存读写 | 临时文件 + rename 原子写；损坏文件改 `.bak` 不删除 |
 | `catalog/sync.ts` | 三源同步 | Pages → npm → Releases 回落；304 只刷 meta；全失败保留旧缓存 |
-| `catalog/bm25.ts` | 检索 | 零依赖；拉丁按词、CJK 逐字；k1=1.2 b=0.75 |
+| `catalog/bm25.ts` | 检索 | 零依赖；拉丁按词 + 复数还原、CJK 逐字+双字；查询侧同义词表（记忆→memory）；k1=1.2 b=0.75 |
 | `catalog/prerank.ts` | 预排 | `bm25 × (0.5+maturity/100) × (1+0.15×画像命中)`，同分按 repo 稳定排序 |
 | `catalog/native.ts` | 原生能力匹配 | 与检索同分词，命中数排序 |
 | `profile/store.ts` | 画像 | 只存短语；每字段 20 条淘汰最旧；`disabled` 时摘要为 null；`evidence` 旧文件可缺省 |

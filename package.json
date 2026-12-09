@@ -1,6 +1,6 @@
 {
   "name": "@dacqedqwdwsa/dsh-plugin-scout",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "DSH 选型顾问：把一句诉求变成该装哪个插件/技能、为什么、装没装的决策，并完成安装与验证",
   "type": "module",
   "main": "lib/index.js",

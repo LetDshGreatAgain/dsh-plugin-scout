@@ -31,7 +31,7 @@ export function tokenize(text: string): string[] {
   let cjkRun: string[] = []
   const flushLatin = (): void => {
     if (latin) {
-      tokens.push(latin)
+      tokens.push(...lemma(latin))
       latin = ''
     }
   }
@@ -102,13 +102,73 @@ const SYNONYMS: Record<string, string[]> = {
   截图: ['screenshot'],
   视频: ['video'],
   音频: ['audio', 'voice'],
+  语音: ['voice', 'audio'],
+  音乐: ['music'],
   网页: ['web', 'html'],
   爬虫: ['crawler', 'scrape'],
   翻译: ['translate', 'translation'],
   搜索: ['search'],
   检索: ['search', 'retrieval'],
+  记忆: ['memory'],
+  记忆库: ['memory'],
+  上下文: ['context'],
+  会话: ['session'],
+  历史: ['history'],
+  游戏: ['game', 'gamedev'],
+  邮件: ['email', 'mail'],
+  日历: ['calendar'],
+  定时: ['cron', 'schedule'],
+  任务: ['task', 'jobs'],
+  图表: ['chart', 'plot', 'graph'],
+  测试: ['test', 'testing'],
+  代码: ['code'],
+  文件: ['file'],
+  文件夹: ['folder', 'directory'],
+  数据库: ['database', 'sql'],
+  浏览器: ['browser'],
+  天气: ['weather'],
+  通知: ['notify', 'notification'],
+  部署: ['deploy', 'deployment'],
+  监控: ['monitor'],
+  加密: ['encrypt', 'crypto', 'security'],
+  压缩: ['zip', 'compress'],
+  代理: ['proxy'],
+  缓存: ['cache'],
+  插件: ['plugin'],
+  技能: ['skill'],
+  工具: ['tool'],
+  模型: ['model', 'llm'],
+  提示词: ['prompt'],
+  工作流: ['workflow'],
+  记住: ['memory', 'remember'],
+  偏好: ['preference', 'profile'],
+  个人: ['personal'],
+  习惯: ['habit'],
+  笔记: ['note', 'notes'],
+  同步: ['sync'],
+  导入: ['import'],
+  导出: ['export'],
+  生成: ['generate'],
+  分析: ['analyze', 'analysis'],
+  数据: ['data'],
+  统计: ['stats', 'statistics'],
+  界面: ['ui', 'interface'],
+  主题: ['theme'],
+  配置: ['config'],
+  设置: ['config', 'settings'],
+  安装: ['install'],
+  管理: ['manage'],
 }
 
+/** 拉丁词归一到词根：英文复数在索引里常常是单数（plugins → plugin）。 */
+function lemma(token: string): string[] {
+  if (token.length < 4 || !/^[a-z]+$/.test(token)) return [token]
+  if (token.endsWith('ies') && token.length > 4) return [token, `${token.slice(0, -3)}y`]
+  if (token.endsWith('s') && !/(ss|us|is)$/.test(token)) return [token, token.slice(0, -1)]
+  return [token]
+}
+
+/** 一条查询 → 查询词（原词 + 同义词；复数还原已在 tokenize 内完成）。 */
 export function expandTerms(query: string): string[] {
   const base = tokenize(query)
   const extra: string[] = []

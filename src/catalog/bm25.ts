@@ -18,39 +18,104 @@ const K1 = 1.2
 const B = 0.75
 const CJK = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/
 
+/** 单字噪声：这些字出现在几乎每段中文里，保留会压过真正的关键词。 */
+const CJK_STOP = new Set('的了和是在把个这那有为与及等很都就我你他她它吗呢吧啊么与之其以对而不于也就说要看可会能上下里中'.split(''))
+
 /**
- * 切词：拉丁/数字按非字母数字切成词，CJK 逐字切（中文没有空格，逐字是零依赖下最稳的做法）。
+ * 切词：拉丁/数字按非字母数字切成词；CJK 逐字 + 相邻双字（零依赖下对中文短语最实用）。
  */
 export function tokenize(text: string): string[] {
   const tokens: string[] = []
   const lower = text.toLowerCase()
-  let run = ''
-  const flush = (): void => {
-    if (run) {
-      tokens.push(run)
-      run = ''
+  let latin = ''
+  let cjkRun: string[] = []
+  const flushLatin = (): void => {
+    if (latin) {
+      tokens.push(latin)
+      latin = ''
     }
+  }
+  const flushCjk = (): void => {
+    if (cjkRun.length === 0) return
+    const joined = cjkRun.join('')
+    for (let i = 0; i < joined.length; i += 1) {
+      const single = joined[i]!
+      if (!CJK_STOP.has(single)) tokens.push(single)
+      if (i + 1 < joined.length) tokens.push(joined.slice(i, i + 2))
+    }
+    cjkRun = []
   }
   for (const ch of lower) {
     if (CJK.test(ch)) {
-      flush()
-      tokens.push(ch)
+      flushLatin()
+      cjkRun.push(ch)
     } else if (/[a-z0-9]/.test(ch)) {
-      run += ch
+      flushCjk()
+      latin += ch
     } else {
-      flush()
+      flushLatin()
+      flushCjk()
     }
   }
-  flush()
+  flushLatin()
+  flushCjk()
   return tokens
 }
 
-/** 一条索引记录 → 一篇检索文档。 */
+/** 字段权重：名字最像，关键词次之，描述里的词最泛。 */
+const FIELD_WEIGHTS = { name: 3, keywords: 2, description: 1, repo: 1 } as const
+
+function weighted(field: string, weight: number): string[] {
+  if (!field) return []
+  const tokens = tokenize(field)
+  return Array.from({ length: weight }, () => tokens).flat()
+}
+
+/** 一条索引记录 → 一篇检索文档（各字段按权重重复词条）。 */
 export function buildIndexDocs(entries: Entry[]): Doc[] {
   return entries.map((entry) => {
-    const text = [entry.repo, entry.name, entry.description, ...(entry.keywords ?? [])].join(' ')
-    return { id: entry.repo, text, tokens: tokenize(text) }
+    const description = (entry.description ?? '').slice(0, 200)
+    const text = [entry.repo, entry.name, description, ...(entry.keywords ?? [])].join(' ')
+    const tokens = [
+      ...weighted(entry.name, FIELD_WEIGHTS.name),
+      ...weighted((entry.keywords ?? []).join(' '), FIELD_WEIGHTS.keywords),
+      ...weighted(description, FIELD_WEIGHTS.description),
+      ...weighted(entry.repo, FIELD_WEIGHTS.repo),
+    ]
+    return { id: entry.repo, text, tokens }
   })
+}
+
+/** 查询侧同义词扩展：中国用户口头语 → 索引里实际出现的英文/中文词。 */
+const SYNONYMS: Record<string, string[]> = {
+  pdf: ['document', '文档'],
+  文档: ['document', 'doc', 'pdf'],
+  文本: ['text', '文档', 'document'],
+  提取: ['extract', 'parse', '抽取'],
+  抽取: ['extract', 'parse'],
+  表格: ['table', 'excel', 'xlsx'],
+  幻灯片: ['slide', 'pptx', 'ppt'],
+  ppt: ['pptx', 'slide'],
+  excel: ['xlsx', 'table'],
+  word: ['docx', '文档'],
+  图片: ['image', 'picture'],
+  截图: ['screenshot'],
+  视频: ['video'],
+  音频: ['audio', 'voice'],
+  网页: ['web', 'html'],
+  爬虫: ['crawler', 'scrape'],
+  翻译: ['translate', 'translation'],
+  搜索: ['search'],
+  检索: ['search', 'retrieval'],
+}
+
+export function expandTerms(query: string): string[] {
+  const base = tokenize(query)
+  const extra: string[] = []
+  for (const token of base) {
+    for (const synonym of SYNONYMS[token] ?? []) extra.push(...tokenize(synonym))
+  }
+  return [...new Set([...base, ...extra])]
 }
 
 interface Stats {
@@ -82,9 +147,11 @@ function idf(df: number, total: number): number {
 
 /** BM25（k1=1.2, b=0.75）。空查询、无命中一律返回空数组。 */
 export function search(docs: Doc[], query: string, limit: number): Hit[] {
-  const terms = [...new Set(tokenize(query))]
+  const terms = expandTerms(query)
   if (terms.length === 0 || docs.length === 0) return []
   const { avgLen, df, tf, lens } = statsOf(docs)
+  const phrase = query.toLowerCase().replace(/\s+/g, '')
+  const usePhrase = phrase.length >= 4
   const hits: Hit[] = []
   for (const doc of docs) {
     const freq = tf.get(doc.id)
@@ -98,6 +165,7 @@ export function search(docs: Doc[], query: string, limit: number): Hit[] {
       const norm = f + K1 * (1 - B + (B * len) / (avgLen || 1))
       score += termIdf * ((f * (K1 + 1)) / norm)
     }
+    if (usePhrase && doc.text.toLowerCase().replace(/\s+/g, '').includes(phrase)) score += 6
     if (score > 0) hits.push({ id: doc.id, score, doc })
   }
   hits.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))

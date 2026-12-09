@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -47,6 +47,10 @@ export interface ScoutConfig {
   refreshMode?: 'staleOnly' | 'always' | 'never'
   /** 卡片语言 */
   locale?: 'zh' | 'en'
+  /** 企业代理/证书拦截环境：额外信任根的 PEM 路径 */
+  caFile?: string
+  /** 企业代理/证书拦截环境：跳过证书校验（不推荐） */
+  insecureTls?: boolean
 }
 
 /** apply 时写入，供各工具解析缓存/画像路径。 */
@@ -258,19 +262,37 @@ const scoutSyncTool = defineTool({
         notModified: { type: 'boolean' },
         staleDays: { oneOf: [{ type: 'number' }, { type: 'null' }] },
         error: { type: 'string' },
+        attempts: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              source: { type: 'string' },
+              url: { type: 'string' },
+              error: { type: 'string' },
+            },
+          },
+        },
       },
     },
     render: (_args: unknown, value: unknown) => [{ type: 'text' as const, text: renderBundle(value) }],
   },
   execute: async (params: { source?: IndexSource }, context?: unknown) => {
     const cacheDir = cacheDirFrom();
-    const result = await syncIndex({ cacheDir, source: params.source });
+    const result = await syncIndex({
+      cacheDir,
+      source: params.source,
+      url: activeConfig.indexUrl,
+      tls: { caFile: await resolveCaFile(), insecureTls: activeConfig.insecureTls },
+    });
     return {
       ok: result.ok,
       source: result.source,
       notModified: result.notModified,
       staleDays: result.staleDays,
       ...(result.error ? { error: result.error } : {}),
+      ...(result.attempts ? { attempts: result.attempts } : {}),
     };
   },
 })
@@ -471,8 +493,19 @@ function profilePathFrom(): string {
   return activeConfig.profilePath ?? DEFAULT_PROFILE_PATH
 }
 
-async function loadNative(cacheDir: string): Promise<NativeFeature[]> {
+/** 显式 caFile 优先；否则若 ~/.dsh/scout/ca.pem 存在（extract-ca 脚本产物）则使用它。 */
+async function resolveCaFile(): Promise<string | undefined> {
+  if (activeConfig.caFile) return activeConfig.caFile
+  const fallback = join(dshHomeFrom(), 'scout', 'ca.pem')
   try {
+    await access(fallback)
+    return fallback
+  } catch {
+    return undefined
+  }
+}
+
+async function loadNative(cacheDir: string): Promise<NativeFeature[]> {  try {
     const raw = await readFile(join(cacheDir, 'native.json'), 'utf8');
     const parsed = JSON.parse(raw) as { features?: unknown };
     return Array.isArray(parsed.features) ? parsed.features.filter(isNativeFeature) : [];
@@ -493,9 +526,19 @@ function renderBundle(value: unknown): string {
     source?: string;
     error?: string;
     notModified?: boolean;
+    attempts?: Array<{ source?: string; url?: string; error?: string }>;
   };
   if (payload.ok === false && payload.guidance) return payload.guidance;
-  if (payload.error) return `同步失败：${payload.error}`;
+  if (payload.error) {
+    const detail = (payload.attempts ?? [])
+      .map((a) => `- ${a.source}: ${a.error}`)
+      .join('\n');
+    const tlsHint =
+      /certificate|tls|ssl|self.signed|fetch failed/i.test(payload.error)
+        ? '\n提示：当前网络有证书拦截。可在插件配置里设置 caFile（PEM 证书链），或临时设 insecureTls: true。'
+        : '';
+    return detail ? `同步失败：${payload.error}\n各源结果：\n${detail}${tlsHint}` : `同步失败：${payload.error}${tlsHint}`;
+  }
   if (payload.source && payload.ok && !payload.candidates && !payload.hits) {
     return payload.notModified ? `索引已是最新（源：${payload.source}）` : `索引已更新（源：${payload.source}）`;
   }

@@ -49,11 +49,30 @@ scout_plan "我想让 DSH 能读我的 PDF"
 | `scout_install` | skill 直接装；bundle 返回 `plugin_manager` 计划 |
 | `scout_verify` | 装完验证，输出 evidence 与 remediation |
 
+## 网络与证书（企业代理 / 网络加速器）
+
+如果你的网络经过 MITM 代理（例如 FastGithub、公司网关），同步会报 `unable to verify the first certificate`。两种处理：
+
+1. **推荐：信任本机根证书**
+
+   ```powershell
+   pwsh -File scripts/extract-ca.ps1   # 生成 ~/.dsh/scout/ca.pem
+   ```
+
+   插件会自动发现该文件；也可显式配置：`scout_sync({ caFile: 'C:\\path\\ca.pem' })`。
+2. **临时应急**：`scout_sync({ insecureTls: true })`（跳过校验，不推荐长期使用）。
+
 ## 隐私
 
 - 画像只存在本机 `~/.dsh/scout/profile.json`，最多 20 条/字段，可随时 `scout_profile({ action: 'clear' })`。
 - 不向任何第三方上报请求；索引通过 GitHub Pages / unpkg 拉取，与浏览网页等价。
 - 索引过期提示策略可配置：`refreshMode: staleOnly | always | never`。
+
+## 已知局限
+
+- 检索是零依赖 BM25 + 中文双字切词 + 同义词扩展，对自然语言长句的排序不如语义检索；`scout_plan` 只负责给候选与裁决契约，最终取舍交给调用它的模型。
+- 索引覆盖 GitHub 上打 `dsh` topic、关键词命中、官方插件市场与内置 skill 的条目，冷门/私有仓库不会出现。
+- 上游 `@deepseek-ai/dsh-plugin-market-index` 是 alpha 版本，格式可能变化。
 
 ## 仓库结构
 

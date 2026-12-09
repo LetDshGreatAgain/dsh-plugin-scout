@@ -43,7 +43,7 @@ const natives: NativeFeature[] = [
 
 function meta(overrides: Partial<IndexMeta> = {}): IndexMeta {
   return {
-    url: 'https://dacqedqwdwsa.github.io/dsh-plugin-index/index.json',
+    url: 'https://letdshgreatagain.github.io/dsh-plugin-index/index.json',
     source: 'pages',
     etag: null,
     fetchedAt: Date.now(),

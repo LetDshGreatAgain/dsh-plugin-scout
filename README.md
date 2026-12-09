@@ -2,10 +2,10 @@
 
 把“我该装什么”变成一条可执行的安装决策。
 
-[![release](https://img.shields.io/github/v/release/dacqedqwdwsa/dsh-plugin-scout)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases)
-[![npm](https://img.shields.io/badge/npm-GitHub%20Packages-2f6fde)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/pkgs/npm/dsh-plugin-scout)
-[![license](https://img.shields.io/github/license/dacqedqwdwsa/dsh-plugin-scout)](LICENSE)
-[![ci](https://github.com/dacqedqwdwsa/dsh-plugin-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/LetDshGreatAgain/dsh-plugin-scout)](https://github.com/LetDshGreatAgain/dsh-plugin-scout/releases)
+[![npm](https://img.shields.io/badge/npm-GitHub%20Packages-2f6fde)](https://github.com/LetDshGreatAgain/dsh-plugin-scout/pkgs/npm/dsh-plugin-scout)
+[![license](https://img.shields.io/github/license/LetDshGreatAgain/dsh-plugin-scout)](LICENSE)
+[![ci](https://github.com/LetDshGreatAgain/dsh-plugin-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/LetDshGreatAgain/dsh-plugin-scout/actions/workflows/ci.yml)
 
 ## 它解决什么
 
@@ -23,16 +23,16 @@ scout 做三件事：
 四种方式，任选其一：
 
 ```bash
-# GitHub Packages（npm 协议，发布在 @dacqedqwdwsa scope）
-npm config set @dacqedqwdwsa:registry https://npm.pkg.github.com   # 只需配置一次
-dsh plugin install npm:@dacqedqwdwsa/dsh-plugin-scout
+# GitHub Packages（npm 协议，发布在 @LetDshGreatAgain scope）
+npm config set @letdshgreatagain:registry https://npm.pkg.github.com   # 只需配置一次
+dsh plugin install npm:@letdshgreatagain/dsh-plugin-scout
 
 # Release zip（不需要 npm / git，适合国内网络）
-# 下载 https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-<版本>.zip
+# 下载 https://github.com/LetDshGreatAgain/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-<版本>.zip
 # 在 DSH「插件」页选择从 zip 安装
 
 # GitHub 源码
-dsh plugin install git+https://github.com/dacqedqwdwsa/dsh-plugin-scout
+dsh plugin install git+https://github.com/LetDshGreatAgain/dsh-plugin-scout
 
 # 本地开发
 cd dsh-plugin-scout && npm install && npm run build

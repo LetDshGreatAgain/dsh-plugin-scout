@@ -3,6 +3,15 @@
 版本号与 `package.json` 的 `version` 一致，对应 git tag `vX.Y.Z`。
 0.3.x 之前没有单独维护本文件，以下按 tag 与提交记录回溯整理。
 
+## [0.3.5] - 2026-12-09
+
+### 变更
+
+- GitHub 账号由 dacqedqwdwsa 更名为 LetDshGreatAgain，仓库地址、徽章、CHANGELOG 比对链接、package.json 的 
+epository 字段、LICENSE 版权人与 MCP/安装文档一并更新；旧地址已 404。
+- npm 包名由 @dacqedqwdwsa/dsh-plugin-scout 改为 @letdshgreatagain/dsh-plugin-scout，.npmrc 的 scope registry 与 cordis.patch.yml 同步。
+- **默认索引地址随账号迁移**：dacqedqwdwsa.github.io/dsh-plugin-index/index.json 已失效，改为 letdshgreatagain.github.io/dsh-plugin-index/index.json；scout_sync 的 pages / npm / releases 三级回落全部指向新域名。
+
 ## [0.3.4] - 2026-12-09
 
 ### 修复
@@ -76,10 +85,11 @@
 - 本机画像存储，含文件损坏时的恢复。
 - 端到端冒烟测试，以及 `skills/scout` 工作流话术。
 
-[0.3.4]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases/tag/v0.1.0
+[0.3.5]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/LetDshGreatAgain/dsh-plugin-scout/releases/tag/v0.1.0

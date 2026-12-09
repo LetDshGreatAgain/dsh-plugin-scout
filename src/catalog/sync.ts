@@ -7,9 +7,9 @@ export type IndexSource = 'pages' | 'npm' | 'releases'
 
 /** 三源：Pages 为主，npm/unpkg 与 Releases 作为镜像。 */
 export const SOURCE_URLS: Record<IndexSource, string> = {
-  pages: 'https://dacqedqwdwsa.github.io/dsh-plugin-index/index.json',
+  pages: 'https://letdshgreatagain.github.io/dsh-plugin-index/index.json',
   npm: 'https://unpkg.com/@dsh-scout/index/index.json',
-  releases: 'https://github.com/dacqedqwdwsa/dsh-plugin-index/releases/latest/download/index.json',
+  releases: 'https://github.com/LetDshGreatAgain/dsh-plugin-index/releases/latest/download/index.json',
 }
 
 const SOURCE_ORDER: readonly IndexSource[] = ['pages', 'npm', 'releases']

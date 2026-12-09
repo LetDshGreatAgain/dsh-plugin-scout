@@ -1,7 +1,7 @@
 # 从当前网络访问的目标站点提取证书链根，写成 PEM，供 scout 的 caFile 使用。
-# 用法: powershell -File extract-ca.ps1 -HostName dacqedqwdwsa.github.io -OutFile $env:USERPROFILE\.dsh\scout\ca.pem
+# 用法: powershell -File extract-ca.ps1 -HostName letdshgreatagain.github.io -OutFile $env:USERPROFILE\.dsh\scout\ca.pem
 param(
-    [string]$HostName = 'dacqedqwdwsa.github.io',
+    [string]$HostName = 'letdshgreatagain.github.io',
     [string]$OutFile = "$env:USERPROFILE\.dsh\scout\ca.pem"
 )
 

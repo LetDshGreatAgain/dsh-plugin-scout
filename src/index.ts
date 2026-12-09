@@ -103,7 +103,7 @@ function compactVariant(variant: { type: string; installTarget: string | null })
   return { type: type as (typeof VARIANT_TYPES)[number], installTarget: variant.installTarget ?? null }
 }
 
-const candidateSchema = {
+export const candidateSchema = {
   type: 'object',
   additionalProperties: false,
   properties: {
@@ -111,6 +111,7 @@ const candidateSchema = {
     name: { type: 'string' },
     description: { type: 'string' },
     maturity: { type: 'number' },
+    stars: { type: 'number' },
     score: { type: 'number' },
     profileHits: { type: 'number' },
     variants: {

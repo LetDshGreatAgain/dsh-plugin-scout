@@ -3,6 +3,12 @@
 版本号与 `package.json` 的 `version` 一致，对应 git tag `vX.Y.Z`。
 0.3.x 之前没有单独维护本文件，以下按 tag 与提交记录回溯整理。
 
+## [0.3.6] - 2026-12-09
+
+### 修复
+
+- `scout_plan` / `scout_find` 的候选结果带上了索引里的 `stars`，但工具输出 schema 没声明该字段，`additionalProperties: false` 下会直接报 `value.candidates[0].stars is not a declared property`；已在 schema 里补上 `stars`，并加单测锁住“候选字段集合 = schema 声明集合”。
+
 ## [0.3.5] - 2026-12-09
 
 ### 变更

@@ -14,8 +14,7 @@ describe('plugin entry', () => {
     expect(mod.inject).toContain('tools')
   })
 
-  it('registers the first-turn policy prompt section unless prompt is disabled', () => {
-    const sections: Array<{ name: string; text: string }> = []
+  it('registers the first-turn policy prompt section unless prompt is disabled', () => {    const sections: Array<{ name: string; text: string }> = []
     const makeCtx = () => ({
       inject: (services: readonly string[], fn: (sctx: unknown) => void) => {
         if (!services.includes('systemPrompt')) return
@@ -36,5 +35,10 @@ describe('plugin entry', () => {
     sections.length = 0
     mod.apply(makeCtx() as never, { prompt: false })
     expect(sections).toHaveLength(0)
+  })
+
+  it('declares stars on candidate objects so rich index entries pass validation', () => {
+    expect(mod.candidateSchema.additionalProperties).toBe(false)
+    expect(mod.candidateSchema.properties).toHaveProperty('stars')
   })
 })

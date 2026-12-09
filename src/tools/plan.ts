@@ -26,7 +26,7 @@ export interface PlanDeps {
   loadIndex: () => Promise<{ entries: Entry[] } | null>
   loadMeta?: () => Promise<IndexMeta | null>
   loadNative?: () => Promise<NativeFeature[]>
-  profile?: () => ProfileLike | null
+  profile?: () => ProfileLike | null | Promise<ProfileLike | null>
   now?: () => number
   /** 超过这么多天给 refreshHint，默认 7 */
   staleAfterDays?: number
@@ -87,7 +87,7 @@ export async function scoutPlan(args: PlanArgs, deps: PlanDeps): Promise<PlanRes
   const docs = buildIndexDocs(index.entries)
   const hits = search(docs, query, Math.max(limit * 3, 30))
   const byRepo = new Map(index.entries.map((entry) => [entry.repo, entry]))
-  const profile = deps.profile?.() ?? null
+  const profile = (await deps.profile?.()) ?? null
   const ranked = prerank(
     hits.flatMap((hit) => {
       const entry = byRepo.get(hit.id)

@@ -4,11 +4,21 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { isNativeFeature, type NativeFeature } from './catalog/native.js'
 import { defaultCacheDir, loadIndex, readMeta } from './catalog/store.js'
 import { syncIndex, type IndexSource } from './catalog/sync.js'
+import {
+  DEFAULT_PROFILE_PATH,
+  clear,
+  learn,
+  readProfile,
+  setDisabled,
+  summary,
+  type Profile,
+  type ProfileTerms,
+} from './profile/store.js'
 import { scoutFind } from './tools/find.js'
 import { scoutPlan } from './tools/plan.js'
 
 /** 插件对外暴露的工具 id，顺序即提示词顺序。 */
-export const TOOL_IDS = ['scout_plan', 'scout_find', 'scout_sync'] as const
+export const TOOL_IDS = ['scout_plan', 'scout_find', 'scout_sync', 'scout_profile'] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 /** 需要宿主提供的能力：工具注册表。 */
@@ -19,9 +29,14 @@ export interface ScoutConfig {
   indexUrl?: string
   /** 缓存目录，默认 ~/.dsh/scout/cache */
   cacheDir?: string
+  /** 画像文件，默认 ~/.dsh/scout/profile.json */
+  profilePath?: string
   /** 卡片语言 */
   locale?: 'zh' | 'en'
 }
+
+/** apply 时写入，供各工具解析缓存/画像路径。 */
+let activeConfig: ScoutConfig = {}
 
 interface ToolRegistry {
   register(tool: unknown): () => void
@@ -130,14 +145,14 @@ const scoutPlanTool = defineTool({
     params: { query?: string; keywords?: string[]; limit?: number },
     context: unknown,
   ) => {
-    const cacheDir = cacheDirFrom(context)
+    const cacheDir = cacheDirFrom()
     const result = await scoutPlan(
       { query: params.query ?? '', keywords: params.keywords, limit: params.limit },
       {
         loadIndex: () => loadIndex(cacheDir),
         loadMeta: () => readMeta(cacheDir),
         loadNative: () => loadNative(cacheDir),
-        profile: () => null,
+        profile: () => readProfile(profilePathFrom()),
       },
     )
     return result.ok
@@ -194,7 +209,7 @@ const scoutFindTool = defineTool({
     params: { query?: string; keywords?: string[]; limit?: number },
     context: unknown,
   ) => {
-    const cacheDir = cacheDirFrom(context)
+    const cacheDir = cacheDirFrom()
     const result = await scoutFind(
       { query: params.query ?? '', keywords: params.keywords, limit: params.limit },
       { loadIndex: () => loadIndex(cacheDir) },
@@ -233,7 +248,7 @@ const scoutSyncTool = defineTool({
     render: (_args: unknown, value: unknown) => [{ type: 'text' as const, text: renderBundle(value) }],
   },
   execute: async (params: { source?: IndexSource }, context?: unknown) => {
-    const cacheDir = cacheDirFrom(context);
+    const cacheDir = cacheDirFrom();
     const result = await syncIndex({ cacheDir, source: params.source });
     return {
       ok: result.ok,
@@ -245,9 +260,100 @@ const scoutSyncTool = defineTool({
   },
 })
 
-function cacheDirFrom(context: unknown): string {
-  const config = (context as { config?: ScoutConfig } | undefined)?.config;
-  return config?.cacheDir ?? defaultCacheDir();
+const scoutProfileTool = defineTool({
+  name: 'scout_profile',
+  description:
+    '读取或更新本机画像（技术栈、语言、常做的事、不想看到的）。scout_plan 会自动用它加权与过滤。' +
+    '用户说“记住我用 Python”“别推荐 XX”“清空我的画像”时调用。画像只存在本机 ~/.dsh/scout/profile.json。',
+  parameters: {
+    action: {
+      type: 'string',
+      enum: ['get', 'learn', 'clear', 'disable', 'enable'],
+      description: '默认 get；learn 需要至少一个 terms 数组',
+    },
+    stacks: { type: 'array', items: { type: 'string' }, description: '技术栈/工具' },
+    languages: { type: 'array', items: { type: 'string' }, description: '编程语言' },
+    tasks: { type: 'array', items: { type: 'string' }, description: '常做的事' },
+    avoid: { type: 'array', items: { type: 'string' }, description: '不想再看到的关键词' },
+  },
+  output: {
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        ok: { type: 'boolean' },
+        action: { type: 'string' },
+        summary: { oneOf: [{ type: 'string' }, { type: 'null' }] },
+        profile: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            stacks: { type: 'array', items: { type: 'string' } },
+            languages: { type: 'array', items: { type: 'string' } },
+            tasks: { type: 'array', items: { type: 'string' } },
+            avoid: { type: 'array', items: { type: 'string' } },
+            disabled: { type: 'boolean' },
+          },
+        },
+      },
+    },
+    render: (_args: unknown, value: unknown) => {
+      const payload = value as { summary?: string | null }
+      return [{ type: 'text' as const, text: payload.summary ? `画像：${payload.summary}` : '画像为空' }]
+    },
+  },
+  execute: async (
+    params: {
+      action?: 'get' | 'learn' | 'clear' | 'disable' | 'enable'
+      stacks?: string[]
+      languages?: string[]
+      tasks?: string[]
+      avoid?: string[]
+    },
+    context: unknown,
+  ) => {
+    const path = profilePathFrom()
+    const action = params.action ?? 'get'
+    let profile: Profile
+    if (action === 'learn') {
+      const terms: ProfileTerms = {
+        stacks: params.stacks,
+        languages: params.languages,
+        tasks: params.tasks,
+        avoid: params.avoid,
+      }
+      profile = await learn(terms, path)
+    } else if (action === 'clear') {
+      await clear(path)
+      profile = await readProfile(path)
+    } else if (action === 'disable') {
+      profile = await setDisabled(true, path)
+    } else if (action === 'enable') {
+      profile = await setDisabled(false, path)
+    } else {
+      profile = await readProfile(path)
+    }
+    return {
+      ok: true as const,
+      action,
+      summary: summary(profile),
+      profile: {
+        stacks: profile.stacks,
+        languages: profile.languages,
+        tasks: profile.tasks,
+        avoid: profile.avoid,
+        disabled: profile.disabled,
+      },
+    }
+  },
+})
+
+function cacheDirFrom(): string {
+  return activeConfig.cacheDir ?? defaultCacheDir()
+}
+
+function profilePathFrom(): string {
+  return activeConfig.profilePath ?? DEFAULT_PROFILE_PATH
 }
 
 async function loadNative(cacheDir: string): Promise<NativeFeature[]> {
@@ -291,9 +397,11 @@ function renderBundle(value: unknown): string {
 }
 
 export function apply(ctx: PluginContext, _config: ScoutConfig = {}): void {
+  activeConfig = _config
   ctx.inject(['tools'], (sctx) => {
-    sctx.effect(() => sctx.tools.register(scoutPlanTool));
-    sctx.effect(() => sctx.tools.register(scoutFindTool));
-    sctx.effect(() => sctx.tools.register(scoutSyncTool));
-  });
+    sctx.effect(() => sctx.tools.register(scoutPlanTool))
+    sctx.effect(() => sctx.tools.register(scoutFindTool))
+    sctx.effect(() => sctx.tools.register(scoutSyncTool))
+    sctx.effect(() => sctx.tools.register(scoutProfileTool))
+  })
 }

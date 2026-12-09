@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { scoutFind } from './find.js'
-import { scoutPlan, type PlanDeps } from './plan.js'
-import type { Entry } from '../catalog/types.js'
+import { pickVariants, scoutPlan, type PlanDeps } from './plan.js'
+import type { Entry, Variant } from '../catalog/types.js'
 import type { NativeFeature } from '../catalog/native.js'
 import type { IndexMeta } from '../catalog/store.js'
 
@@ -140,6 +140,20 @@ describe('scoutPlan', () => {
       'o/todo',
     ])
     expect(result.hint).toContain('热门模式')
+  })
+
+  it('keeps one install target per variant type and prefers npm', () => {
+    const variants: Variant[] = [
+      { type: 'plugin', installTarget: 'git+https://github.com/x/y#path:dist/a', registry: 'git', source: { repo: 'x/y', ref: 'main', path: 'dist/a' } },
+      { type: 'plugin', installTarget: 'git+https://github.com/x/y#path:dist/b', registry: 'git', source: { repo: 'x/y', ref: 'main', path: 'dist/b' } },
+      { type: 'plugin', installTarget: 'npm:x-y', registry: 'npm', source: { repo: 'x/y', ref: 'main', path: '.' } },
+      { type: 'skill', installTarget: null, registry: null, source: { repo: 'x/y', ref: 'main', path: 'skills/s' } },
+      { type: 'skill', installTarget: null, registry: null, source: { repo: 'x/y', ref: 'main', path: 'skills/s2' } },
+    ]
+    expect(pickVariants(variants)).toEqual([
+      { type: 'plugin', installTarget: 'npm:x-y' },
+      { type: 'skill', installTarget: null },
+    ])
   })
 })
 

@@ -40,8 +40,8 @@
 | `profile/lexicon.ts` | 词表 | ASCII 词边界匹配；否定句整句丢弃，宁缺毋滥 |
 | `profile/evidence.ts` | 证据合并 | `{count, sessions, lastSeen, origin}`；0.4 运行时方案复用同一函数 |
 | `profile/distill.ts` | 离线蒸馏 | 重新扫描是全量值（幂等）；默认 ≥2 次且 ≥2 会话才写；`--dry-run` 不落盘 |
-| `cli.ts` | 命令行 | `profile distill` / `profile show`；写盘与提示分离，便于脚本化 |
-| `tools/plan.ts` | 主工具 | 依赖注入，纯函数可测；索引缺失返回 guidance 不抛错 |
+| `cli.ts` | 命令行 | `search` / `plan` / `stats` / `verify` / `profile distill|show`；`runCli` 可注入 io 与路径，便于测试与脚本化 |
+| `tools/plan.ts` | 主工具 | 依赖注入，纯函数可测；索引缺失返回 guidance 不抛错；`pickVariants` 每种类型只留一个装法（优先 npm） |
 | `tools/render.ts` | 卡片 | 固定模板、确定性输出（`now` 可注入），风险单独一行 |
 | `tools/install.ts` | 安装 | skill 直接写；bundle 只出计划，绝不自己调包管理 |
 | `tools/verify.ts` | 验证 | 只读证据（目录、frontmatter、node_modules），不猜 |

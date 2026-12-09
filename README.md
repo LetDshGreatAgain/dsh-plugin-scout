@@ -2,6 +2,10 @@
 
 把“我该装什么”变成一条可执行的安装决策。
 
+[![release](https://img.shields.io/github/v/release/dacqedqwdwsa/dsh-plugin-scout)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases)
+[![npm](https://img.shields.io/badge/npm-GitHub%20Packages-2f6fde)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/pkgs/npm/dsh-plugin-scout)
+[![license](https://img.shields.io/github/license/dacqedqwdwsa/dsh-plugin-scout)](LICENSE)
+
 ## 它解决什么
 
 DSH 的插件市场越来越大，但新手面对两个问题：**不知道装哪个**，**不知道装完有没有用**。
@@ -60,6 +64,25 @@ scout_plan "我想让 DSH 能读我的 PDF"
 | `scout_profile` | 读取/学习/清空本机画像 |
 | `scout_install` | skill 直接装；bundle 返回 `plugin_manager` 计划 |
 | `scout_verify` | 装完验证，输出 evidence 与 remediation |
+
+## 命令行（CLI）
+
+不想开聊天窗口时，同一个包自带 CLI（bin 指向 `lib/cli.js`）：
+
+```bash
+scout search "git hooks" --limit 5      # 原始检索
+scout plan "我想让 DSH 能读 PDF"         # 加权推荐 + 画像命中 + 原生能力提示
+scout plan                               # 留空 = 热门模式
+scout stats                              # 索引条目数、来源、新鲜度、画像摘要
+scout verify dsh-git                     # 装完验证（skill 看目录/frontmatter，插件看 node_modules）
+scout profile distill --dry-run          # 会话日志蒸馏画像（见下节）
+```
+
+- `--json` 输出与工具返回同构，方便脚本消费；`--cache <dir>`、`--limit <n>` 可覆盖默认值。
+- 源码模式：`npx tsx src/cli.ts stats`。
+- 环境变量：`SCOUT_CACHE_DIR`（索引缓存）、`SCOUT_PROFILE_PATH`（画像）、`DSH_HOME`（DSH 主目录）。
+- 退出码：`0` 成功、`1` 没有索引/验证未通过、`2` 用法错误。
+- 每个候选只展示每种变体类型的一个装法（优先 npm），一个仓库几十个 dist 变体不会再撑爆输出。
 
 ## 网络与证书（企业代理 / 网络加速器）
 

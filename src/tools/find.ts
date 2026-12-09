@@ -1,6 +1,6 @@
 import { buildIndexDocs, search } from '../catalog/bm25.js'
 import type { Entry } from '../catalog/types.js'
-import { NO_INDEX_GUIDANCE } from './plan.js'
+import { NO_INDEX_GUIDANCE, pickVariants } from './plan.js'
 
 export interface FindArgs {
   query: string
@@ -50,10 +50,7 @@ export async function scoutFind(
           description: entry.description,
           maturity: entry.maturity,
           score: Math.round(hit.score * 1000) / 1000,
-          variants: (entry.variants ?? []).map((variant) => ({
-            type: variant.type,
-            installTarget: variant.installTarget ?? null,
-          })),
+          variants: pickVariants(entry.variants),
           links: entry.links,
         },
       ]

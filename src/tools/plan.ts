@@ -2,7 +2,7 @@ import { buildIndexDocs, search } from '../catalog/bm25.js'
 import { searchNative, type NativeFeature } from '../catalog/native.js'
 import { prerank, type ProfileLike } from '../catalog/prerank.js'
 import { staleDaysOf, type IndexMeta } from '../catalog/store.js'
-import type { Entry } from '../catalog/types.js'
+import type { Entry, Variant, VariantType } from '../catalog/types.js'
 import { VERDICT_CONTRACT, VERDICT_RULES } from './contract.js'
 
 export interface PlanCandidate {
@@ -57,6 +57,30 @@ export type PlanResult =
 export const NO_INDEX_GUIDANCE =
   '本地还没有插件索引。先运行 scout_sync 拉取（需要能访问 GitHub Pages 或 npm），或者等每日构建完成后重试。离线时我也会基于旧缓存工作，但至少要有一次成功的缓存。'
 
+const VARIANT_ORDER: readonly VariantType[] = ['plugin', 'skill', 'mcp', 'preset']
+
+/**
+ * 每个变体类型只留一个装法：优先 npm（最稳），其次任意 installTarget。
+ * 一个仓库常有几十个 dist/ 或 fixtures 变体，全量返回会让工具输出暴涨且难以决策。
+ */
+export function pickVariants(variants: Variant[] | undefined): Array<{ type: VariantType; installTarget: string | null }> {
+  const best = new Map<VariantType, Variant>()
+  for (const variant of variants ?? []) {
+    const current = best.get(variant.type)
+    if (!current) {
+      best.set(variant.type, variant)
+      continue
+    }
+    const currentNpm = current.installTarget?.startsWith('npm:') ?? false
+    const candidateNpm = variant.installTarget?.startsWith('npm:') ?? false
+    if (!currentNpm && candidateNpm) best.set(variant.type, variant)
+    else if (!current.installTarget && variant.installTarget) best.set(variant.type, variant)
+  }
+  return [...best.values()]
+    .sort((a, b) => VARIANT_ORDER.indexOf(a.type) - VARIANT_ORDER.indexOf(b.type))
+    .map((variant) => ({ type: variant.type, installTarget: variant.installTarget ?? null }))
+}
+
 function toCandidate(ranked: ReturnType<typeof prerank>[number]): PlanCandidate {
   return {
     repo: ranked.entry.repo,
@@ -66,10 +90,7 @@ function toCandidate(ranked: ReturnType<typeof prerank>[number]): PlanCandidate 
     stars: ranked.entry.stars,
     score: Math.round(ranked.score * 1000) / 1000,
     profileHits: ranked.profileHits,
-    variants: (ranked.entry.variants ?? []).map((variant) => ({
-      type: variant.type,
-      installTarget: variant.installTarget ?? null,
-    })),
+    variants: pickVariants(ranked.entry.variants),
     links: ranked.entry.links,
   }
 }

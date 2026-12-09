@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prerank } from './prerank.js'
+import { matchesTerm, prerank } from './prerank.js'
 import type { Entry } from './types.js'
 
 function entry(repo: string, name: string, description: string, maturity: number, keywords: string[] = []): Entry {
@@ -70,5 +70,38 @@ describe('prerank', () => {
       bm25: 1,
     }))
     expect(prerank(many, { limit: 5 })).toHaveLength(5)
+  })
+
+  it('matches ASCII profile terms on word boundaries, not substrings', () => {
+    const ranked = prerank(
+      [
+        { entry: entry('o/google', 'google-tools', 'cloud sdk', 50), bm25: 1 },
+        { entry: entry('o/mongo', 'mongo-sync', 'database helper', 50), bm25: 1 },
+        { entry: entry('o/go', 'go-helper', 'cli toolkit', 50), bm25: 1 },
+      ],
+      { profile: { languages: ['go'] }, limit: 12 },
+    )
+    expect(ranked.map((r) => r.entry.repo)).toEqual(['o/go', 'o/google', 'o/mongo'])
+    expect(ranked[0]?.profileHits).toBe(1)
+    expect(ranked[1]?.profileHits).toBe(0)
+  })
+
+  it('matches CJK profile terms as substrings', () => {
+    const ranked = prerank(
+      [
+        { entry: entry('o/game', 'game-kit', '游戏开发辅助插件', 50), bm25: 1 },
+        { entry: entry('o/web', 'web-kit', '前端脚手架', 50), bm25: 1 },
+      ],
+      { profile: { tasks: ['游戏开发'] }, limit: 12 },
+    )
+    expect(ranked[0]?.entry.repo).toBe('o/game')
+    expect(ranked[0]?.profileHits).toBe(1)
+  })
+
+  it('exposes matchesTerm for reuse by CLI and install paths', () => {
+    expect(matchesTerm('go-helper cli toolkit', 'go')).toBe(true)
+    expect(matchesTerm('google-tools cloud sdk', 'go')).toBe(false)
+    expect(matchesTerm('游戏开发辅助插件', '游戏开发')).toBe(true)
+    expect(matchesTerm('x', 'ts')).toBe(false)
   })
 })

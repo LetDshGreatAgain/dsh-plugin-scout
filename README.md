@@ -1,0 +1,78 @@
+# dsh-plugin-scout
+
+把“我该装什么”变成一条可执行的安装决策。
+
+## 它解决什么
+
+DSH 的插件市场越来越大，但新手面对两个问题：**不知道装哪个**，**不知道装完有没有用**。
+scout 做三件事：
+
+1. 用本地插件索引做检索（BM25，零依赖），把用户的一句诉求变成 1–3 个候选；
+2. 给出结构化裁决（`install / existing_feature / clarify / decline`）和“为什么适合你”的理由，命中 DSH 自带能力时主动劝退；
+3. 用户同意后安装（skill 直接写目录，bundle 交给 `plugin_manager`），再用 `scout_verify` 给出证据。
+
+## 安装
+
+三种方式，任选其一：
+
+```bash
+# npm（推荐）
+dsh plugin install npm:dsh-plugin-scout
+
+# GitHub 源码
+dsh plugin install git+https://github.com/dacqedqwdwsa/dsh-plugin-scout
+
+# 本地开发
+cd dsh-plugin-scout && npm install && npm run build
+dsh plugin install file:D:\path\to\dsh-plugin-scout
+```
+
+安装后重启 DSH，工具列表里会出现 `scout_plan`、`scout_find`、`scout_sync`、`scout_profile`、`scout_install`、`scout_verify`。
+
+## 首次使用
+
+```
+scout_sync        # 拉取索引（Pages → npm → Releases 自动回落）
+scout_plan "我想让 DSH 能读我的 PDF"
+```
+
+索引默认缓存在 `~/.dsh/scout/cache/`，带 ETag；超过 7 天会在结果里带一行刷新提示。
+
+## 工具
+
+| 工具 | 作用 |
+| --- | --- |
+| `scout_plan` | 主入口：检索 + 加权 + 原生能力提示 + 裁决契约 |
+| `scout_find` | 原始 BM25 检索，不做画像加权 |
+| `scout_sync` | 刷新索引（三源回落、ETag、原子写） |
+| `scout_profile` | 读取/学习/清空本机画像 |
+| `scout_install` | skill 直接装；bundle 返回 `plugin_manager` 计划 |
+| `scout_verify` | 装完验证，输出 evidence 与 remediation |
+
+## 隐私
+
+- 画像只存在本机 `~/.dsh/scout/profile.json`，最多 20 条/字段，可随时 `scout_profile({ action: 'clear' })`。
+- 不向任何第三方上报请求；索引通过 GitHub Pages / unpkg 拉取，与浏览网页等价。
+- 索引过期提示策略可配置：`refreshMode: staleOnly | always | never`。
+
+## 仓库结构
+
+```
+src/
+  catalog/   # 索引类型、缓存/同步、BM25、预排、原生能力匹配
+  profile/   # 本机画像存储
+  tools/     # 六个工具 + 裁决契约 + 卡片渲染
+skills/      # 可选：把 skills/scout 拷到 ~/.dsh/skills/ 可获得完整工作流话术
+docs/        # 架构与设计说明
+```
+
+## 开发
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+MIT License

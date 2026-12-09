@@ -123,6 +123,17 @@ describe('runDoctor', () => {
     expect(report.ok).toBe(false)
   })
 
+  it('requires node 22.15 for the zstd session-log API', async () => {
+    const old = await runDoctor({ cacheDir: join(root, 'cache'), dshHome: root, env: {}, nodeVersion: '22.10.0' })
+    expect(check(old, 'node')?.status).toBe('fail')
+
+    const ok = await runDoctor({ cacheDir: join(root, 'cache'), dshHome: root, env: {}, nodeVersion: '22.15.0' })
+    expect(check(ok, 'node')?.status).toBe('ok')
+
+    const newer = await runDoctor({ cacheDir: join(root, 'cache'), dshHome: root, env: {}, nodeVersion: '24.1.0' })
+    expect(check(newer, 'node')?.status).toBe('ok')
+  })
+
   it('keeps meta written after saveIndex readable', async () => {
     const cacheDir = join(root, 'cache')
     await saveIndex(cacheDir, indexFile(), {

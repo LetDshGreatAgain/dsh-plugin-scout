@@ -3,6 +3,17 @@
 版本号与 `package.json` 的 `version` 一致，对应 git tag `vX.Y.Z`。
 0.3.x 之前没有单独维护本文件，以下按 tag 与提交记录回溯整理。
 
+## [0.3.4] - 2026-12-09
+
+### 修复
+
+- Node 版本要求由 `>=20` 修正为 `>=22.15`：会话日志解析用到的 `node:zlib` zstd API 在 22.15 才落地，之前写在 `engines` 里是错的，Node 20 下画像蒸馏与相关测试会直接抛 `zstdCompressSync is not a function`。
+- `scout doctor` 的 node 检查同步改为按 `major.minor` 判断，并在不满足时给出准确的升级建议。
+
+### 构建
+
+- CI 矩阵改为 Node 22 / 24，与运行时要求对齐。
+
 ## [0.3.3] - 2026-12-09
 
 ### 新增

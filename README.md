@@ -13,11 +13,16 @@ scout 做三件事：
 
 ## 安装
 
-三种方式，任选其一：
+四种方式，任选其一：
 
 ```bash
-# npm（推荐）
-dsh plugin install npm:dsh-plugin-scout
+# GitHub Packages（npm 协议，发布在 @dacqedqwdwsa scope）
+npm config set @dacqedqwdwsa:registry https://npm.pkg.github.com   # 只需配置一次
+dsh plugin install npm:@dacqedqwdwsa/dsh-plugin-scout
+
+# Release zip（不需要 npm / git，适合国内网络）
+# 下载 https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-0.2.0.zip
+# 在 DSH「插件」页选择从 zip 安装
 
 # GitHub 源码
 dsh plugin install git+https://github.com/dacqedqwdwsa/dsh-plugin-scout
@@ -27,7 +32,14 @@ cd dsh-plugin-scout && npm install && npm run build
 dsh plugin install file:D:\path\to\dsh-plugin-scout
 ```
 
-安装后重启 DSH，工具列表里会出现 `scout_plan`、`scout_find`、`scout_sync`、`scout_profile`、`scout_install`、`scout_verify`。
+安装后重启 DSH，工具列表里会出现 `scout_plan`、`scout_find`、`scout_sync`、`scout_profile`、`scout_install`、`scout_verify`；新会话的 system prompt 里会多一段 `scout:policy`（首轮推荐策略）。
+
+## 首轮策略与热门模式
+
+- **首轮**：会话第一轮如果用户在描述任务、反复手动做的事或缺能力，先调一次 `scout_plan`，在回复开头用 2–3 行给 1–2 个候选 + 安装命令，再问是否安装。之后轮次不主动调，避免重复消耗上下文。
+- **新用户**：画像为空时用 `scout_plan` 空 query 进入热门模式，按 stars 给出 DSH 生态里热度高的 2–3 个候选（会过滤掉名称/描述里完全不提 DSH 的噪声仓库和宿主仓库本身）。
+- **常驻成本**：策略段约 150 tokens/会话，不随轮次增长；工具只在你调用时执行。想彻底关掉这段常驻提示，在插件行配置里设 `prompt: false`。
+- 注意：`scout` 目前**不会自动读取你的其他会话记忆**；画像来自 `scout_profile learn`（你说「记住我用 Python」时由模型写入）或界面上手动填写。
 
 ## 首次使用
 
@@ -72,6 +84,8 @@ skill 不是等你问「该装什么」才动。识别到这些意图就主动�
 
 保持静默的情况：一次性问答、纯代码调试、`nativeHints` 已覆盖、本会话推荐过同类且未被采纳、用户说过「别推」。
 预算：每条消息最多 1 次 `scout_plan`，每个会话最多 2 次主动推荐；安装前必须用户同意。
+
+这段策略由两处承载：skill 文本（`skills/scout/SKILL.md`）和 `scout:policy` system prompt 段。`prompt: false` 只关掉后者，skill 仍在。
 
 ## 隐私
 

@@ -38,6 +38,7 @@ description: 在正常对话里识别出「用户反复手动做同一件事、�
 ## 工作流
 
 1. **检索**：`scout_plan({ query: 用户原话 })`。需要更原始的关键词试探时用 `scout_find`。
+   - 画像为空的新用户、或用户只是想知道「装什么好」而没有具体诉求时，用 **空 query** 调 `scout_plan({})` 进入热门模式：按 stars 给出 DSH 生态里热度高的候选，模型挑 2–3 个说明用途即可。
 2. **裁决**：按下面的 `VERDICT_CONTRACT` 产出结构化结论，再按卡片模板给用户看。
    - 索引命中 → `install`，给 1–3 个 picks。
    - `nativeHints` 命中且够用 → `existing_feature`，先教用户用现成工具。

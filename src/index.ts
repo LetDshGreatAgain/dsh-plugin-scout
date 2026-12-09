@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { isNativeFeature, type NativeFeature } from './catalog/native.js'
@@ -15,10 +16,19 @@ import {
   type ProfileTerms,
 } from './profile/store.js'
 import { scoutFind } from './tools/find.js'
+import { findEntry, scoutInstall } from './tools/install.js'
 import { scoutPlan } from './tools/plan.js'
+import { listInstalledPlugins, scoutVerify } from './tools/verify.js'
 
 /** 插件对外暴露的工具 id，顺序即提示词顺序。 */
-export const TOOL_IDS = ['scout_plan', 'scout_find', 'scout_sync', 'scout_profile'] as const
+export const TOOL_IDS = [
+  'scout_plan',
+  'scout_find',
+  'scout_sync',
+  'scout_profile',
+  'scout_install',
+  'scout_verify',
+] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 /** 需要宿主提供的能力：工具注册表。 */
@@ -31,6 +41,8 @@ export interface ScoutConfig {
   cacheDir?: string
   /** 画像文件，默认 ~/.dsh/scout/profile.json */
   profilePath?: string
+  /** DSH 主目录，默认 $DSH_HOME 或 ~/.dsh */
+  dshHome?: string
   /** 卡片语言 */
   locale?: 'zh' | 'en'
 }
@@ -348,6 +360,106 @@ const scoutProfileTool = defineTool({
   },
 })
 
+const scoutInstallTool = defineTool({
+  name: 'scout_install',
+  description:
+    '按名字安装索引里的 skill（直接写入 ~/.dsh/skills/<name>/SKILL.md，先写临时目录再 rename）。' +
+    'bundle/mcp/preset 不会自己装：返回 action=delegate 与 plugin_manager 的调用参数，由宿主执行并负责重启。',
+  parameters: {
+    name: { type: 'string', description: '条目名或 owner/repo' },
+    variantType: { type: 'string', enum: [...VARIANT_TYPES], description: '指定变体类型，默认取第一个' },
+  },
+  output: {
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        installed: { type: 'boolean' },
+        path: { type: 'string' },
+        verifyHint: { type: 'string' },
+        reason: { type: 'string' },
+        action: { type: 'string' },
+        message: { type: 'string' },
+        plan: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            tool: { type: 'string' },
+            args: {
+              type: 'object',
+              additionalProperties: false,
+              properties: { action: { type: 'string' }, target: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+    render: (_args: unknown, value: unknown) => {
+      const payload = value as { installed?: boolean; path?: string; reason?: string; action?: string; message?: string }
+      if (payload.installed) return [{ type: 'text' as const, text: `已安装到 ${payload.path ?? ''}` }]
+      if (payload.action === 'delegate') return [{ type: 'text' as const, text: payload.message ?? '需要宿主代为安装' }]
+      return [{ type: 'text' as const, text: payload.message ?? `安装失败：${payload.reason ?? 'unknown'}` }]
+    },
+  },
+  execute: async (params: { name?: string; variantType?: (typeof VARIANT_TYPES)[number] }) => {
+    const name = params.name ?? ''
+    if (!name) return { installed: false, reason: 'not_found' as const, message: '缺少 name' }
+    return scoutInstall(
+      { name, variantType: params.variantType },
+      {
+        loadEntry: (needle) => loadEntryFor(needle),
+        dshHome: dshHomeFrom(),
+      },
+    )
+  },
+})
+
+const scoutVerifyTool = defineTool({
+  name: 'scout_verify',
+  description:
+    '安装后验证：skill 检查目录与 frontmatter，bundle 检查 profile 的 node_modules。' +
+    '统一返回 { ok, evidence[], remediation }，失败时给出下一步动作。',
+  parameters: {
+    name: { type: 'string', description: '条目名或 owner/repo' },
+  },
+  output: {
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        ok: { type: 'boolean' },
+        evidence: { type: 'array', items: { type: 'string' } },
+        remediation: { type: 'string' },
+      },
+    },
+    render: (_args: unknown, value: unknown) => {
+      const payload = value as { ok?: boolean; evidence?: string[]; remediation?: string }
+      const head = payload.ok ? '验证通过' : '验证未通过'
+      const body = (payload.evidence ?? []).join('；')
+      return [{ type: 'text' as const, text: payload.ok ? `${head}：${body}` : `${head}：${payload.remediation ?? ''}` }]
+    },
+  },
+  execute: async (params: { name?: string }) => {
+    return scoutVerify(
+      { name: params.name ?? '' },
+      {
+        loadEntry: (needle) => loadEntryFor(needle),
+        listPlugins: () => listInstalledPlugins(dshHomeFrom()),
+        dshHome: dshHomeFrom(),
+      },
+    )
+  },
+})
+
+async function loadEntryFor(name: string) {
+  const index = await loadIndex(cacheDirFrom())
+  return findEntry(index?.entries ?? [], name)
+}
+
+function dshHomeFrom(): string {
+  return activeConfig.dshHome ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')
+}
+
 function cacheDirFrom(): string {
   return activeConfig.cacheDir ?? defaultCacheDir()
 }
@@ -403,5 +515,7 @@ export function apply(ctx: PluginContext, _config: ScoutConfig = {}): void {
     sctx.effect(() => sctx.tools.register(scoutFindTool))
     sctx.effect(() => sctx.tools.register(scoutSyncTool))
     sctx.effect(() => sctx.tools.register(scoutProfileTool))
+    sctx.effect(() => sctx.tools.register(scoutInstallTool))
+    sctx.effect(() => sctx.tools.register(scoutVerifyTool))
   })
 }

@@ -12,7 +12,7 @@
     "lib/",
     "cordis.patch.yml",
     "skills/",
-    "docs/architecture.md"
+    "docs/architecture.md", "data/"
   ],
   "keywords": [
     "deepseek-harness",
@@ -69,3 +69,4 @@
     "vitest": "^2.1.9"
   }
 }
+

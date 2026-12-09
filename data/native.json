@@ -1,0 +1,62 @@
+{
+  "source": "bundled",
+  "note": "DSH 内置能力提示（保守描述，仅用于劝退/提示，不代表完整能力清单）",
+  "features": [
+    {
+      "id": "builtin.office",
+      "kind": "tool",
+      "title": "office（Office 文档/PDF 读写）",
+      "summary": "读取、创建、编辑 Word/Excel/PPT/PDF：docx、xlsx、pptx 的生成与校验，PDF 提取与渲染。",
+      "source": "DSH 内置"
+    },
+    {
+      "id": "builtin.skill",
+      "kind": "tool",
+      "title": "skill（技能加载）",
+      "summary": "加载本机技能目录里的 SKILL.md，把一套工作流程注入当前会话。",
+      "source": "DSH 内置"
+    },
+    {
+      "id": "builtin.web-search",
+      "kind": "tool",
+      "title": "web_search / web_fetch（联网检索与抓取）",
+      "summary": "多引擎搜索、抓取网页正文、多源研究；已内置多搜索通道与回退。",
+      "source": "DSH 内置"
+    },
+    {
+      "id": "builtin.subagent",
+      "kind": "tool",
+      "title": "subagent / workflow（子智能体与编排）",
+      "summary": "把独立任务派给子智能体并行执行，或用脚本编排大规模 fan-out。",
+      "source": "DSH 内置"
+    },
+    {
+      "id": "builtin.hyperframes",
+      "kind": "plugin",
+      "title": "hyperframes（视频 / 幻灯片 / 动画）",
+      "summary": "用 HTML/CSS/JS 制作并渲染视频、幻灯片、动画、图文卡片。",
+      "source": "DSH 官方插件"
+    },
+    {
+      "id": "builtin.answer-me-with-html",
+      "kind": "skill",
+      "title": "answer-me-with-html（一句话生成图解网页）",
+      "summary": "把解释、对比、架构图生成单页可视化 HTML。",
+      "source": "DSH 内置技能"
+    },
+    {
+      "id": "builtin.plugin-manager",
+      "kind": "tool",
+      "title": "plugin_manager（插件安装/启停）",
+      "summary": "列出、安装、启用/禁用、移除 DSH 插件与 bundle。",
+      "source": "DSH 内置"
+    },
+    {
+      "id": "builtin.schedule",
+      "kind": "tool",
+      "title": "schedule_*（定时任务）",
+      "summary": "按 RFC5545 规则创建周期任务，按时把指令投递到会话。",
+      "source": "DSH 内置"
+    }
+  ]
+}

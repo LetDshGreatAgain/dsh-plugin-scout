@@ -1,6 +1,7 @@
 import { access, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { isNativeFeature, type NativeFeature } from './catalog/native.js'
 import { defaultCacheDir, loadIndex, readMeta } from './catalog/store.js'
@@ -505,13 +506,19 @@ async function resolveCaFile(): Promise<string | undefined> {
   }
 }
 
-async function loadNative(cacheDir: string): Promise<NativeFeature[]> {  try {
-    const raw = await readFile(join(cacheDir, 'native.json'), 'utf8');
+async function loadNative(cacheDir: string): Promise<NativeFeature[]> {
+  const readFeatures = async (file: string): Promise<NativeFeature[]> => {  try {
+    const raw = await readFile(file, 'utf8');
     const parsed = JSON.parse(raw) as { features?: unknown };
     return Array.isArray(parsed.features) ? parsed.features.filter(isNativeFeature) : [];
   } catch {
     return [];
   }
+  }
+  const cached = await readFeatures(join(cacheDir, 'native.json'));
+  if (cached.length > 0) return cached;
+  const bundled = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'native.json');
+  return readFeatures(bundled);
 }
 
 function renderBundle(value: unknown): string {

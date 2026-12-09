@@ -43,6 +43,8 @@ export interface ScoutConfig {
   profilePath?: string
   /** DSH 主目录，默认 $DSH_HOME 或 ~/.dsh */
   dshHome?: string
+  /** 索引过期提示策略：staleOnly（默认）/ always / never */
+  refreshMode?: 'staleOnly' | 'always' | 'never'
   /** 卡片语言 */
   locale?: 'zh' | 'en'
 }
@@ -165,6 +167,7 @@ const scoutPlanTool = defineTool({
         loadMeta: () => readMeta(cacheDir),
         loadNative: () => loadNative(cacheDir),
         profile: () => readProfile(profilePathFrom()),
+        refreshMode: activeConfig.refreshMode ?? 'staleOnly',
       },
     )
     return result.ok

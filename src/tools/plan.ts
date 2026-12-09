@@ -30,6 +30,8 @@ export interface PlanDeps {
   now?: () => number
   /** 超过这么多天给 refreshHint，默认 7 */
   staleAfterDays?: number
+  /** staleOnly（默认）只在过期时提示；always 每次都问；never 不问 */
+  refreshMode?: 'staleOnly' | 'always' | 'never'
 }
 
 export type PlanResult =
@@ -78,6 +80,16 @@ function summaryOf(profile: ProfileLike | null | undefined): string | null {
 
 const REFRESH_HINT_TEXT = '索引已经超过 7 天没更新，可能漏掉新仓库。要现在更新，还是先用缓存？'
 
+export function shouldHintRefresh(
+  staleDays: number | null,
+  staleAfterDays: number,
+  mode: 'staleOnly' | 'always' | 'never',
+): boolean {
+  if (mode === 'never') return false
+  if (staleDays === null) return false
+  return mode === 'always' ? true : staleDays > staleAfterDays
+}
+
 export async function scoutPlan(args: PlanArgs, deps: PlanDeps): Promise<PlanResult> {
   const index = await deps.loadIndex()
   if (!index || index.entries.length === 0) return { ok: false, guidance: NO_INDEX_GUIDANCE }
@@ -115,7 +127,7 @@ export async function scoutPlan(args: PlanArgs, deps: PlanDeps): Promise<PlanRes
     profileSummary: summaryOf(profile),
     staleDays,
   }
-  if (staleDays !== null && staleDays > staleAfter) {
+  if (shouldHintRefresh(staleDays, staleAfter, deps.refreshMode ?? 'staleOnly')) {
     result.refreshHint = `${REFRESH_HINT_TEXT}\n[现在更新] [先用缓存]`
   }
   if (ranked.length === 0) {

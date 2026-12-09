@@ -85,6 +85,24 @@ describe('scoutPlan', () => {
     expect(result.refreshHint).toContain('更新')
   })
 
+  it('does not hint a refresh for a fresh index', async () => {
+    const fresh = Date.now() - 1 * 86_400_000
+    const result = await scoutPlan({ query: 'memory' }, deps({ loadMeta: async () => meta({ fetchedAt: fresh }) }))
+    if (!result.ok) throw new Error(result.guidance)
+    expect(result.staleDays).toBe(1)
+    expect(result.refreshHint).toBeUndefined()
+  })
+
+  it('honours refreshMode never and always', async () => {
+    const old = Date.now() - 30 * 86_400_000
+    const staleMeta = async () => meta({ fetchedAt: old })
+    const never = await scoutPlan({ query: 'memory' }, deps({ loadMeta: staleMeta, refreshMode: 'never' }))
+    const always = await scoutPlan({ query: 'memory' }, deps({ loadMeta: staleMeta, refreshMode: 'always' }))
+    if (!never.ok || !always.ok) throw new Error('unexpected')
+    expect(never.refreshHint).toBeUndefined()
+    expect(always.refreshHint).toContain('[现在更新]')
+  })
+
   it('returns a clarifying hint when nothing matches', async () => {
     const result = await scoutPlan({ query: '区块链挖矿' }, deps())
     if (!result.ok) throw new Error(result.guidance)

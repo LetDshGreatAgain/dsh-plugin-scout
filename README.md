@@ -21,7 +21,7 @@ npm config set @dacqedqwdwsa:registry https://npm.pkg.github.com   # 只需配�
 dsh plugin install npm:@dacqedqwdwsa/dsh-plugin-scout
 
 # Release zip（不需要 npm / git，适合国内网络）
-# 下载 https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-0.2.0.zip
+# 下载 https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-<版本>.zip
 # 在 DSH「插件」页选择从 zip 安装
 
 # GitHub 源码

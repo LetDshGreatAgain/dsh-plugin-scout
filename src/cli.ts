@@ -7,6 +7,7 @@ import { buildIndexDocs, search } from './catalog/bm25.js'
 import { isNativeFeature, type NativeFeature } from './catalog/native.js'
 import { defaultCacheDir, loadIndex, readMeta, staleDaysOf } from './catalog/store.js'
 import type { Entry } from './catalog/types.js'
+import { renderReport, runDoctor } from './doctor.js'
 import { distill, type DistillResult } from './profile/distill.js'
 import { profilePath, readProfile, summary } from './profile/store.js'
 import { scoutFind } from './tools/find.js'
@@ -342,10 +343,22 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
     return result.ok ? 0 : 1
   }
 
+  if (group === 'doctor') {
+    const report = await runDoctor({
+      cacheDir: paths.cacheDir,
+      profile: paths.profilePath,
+      dshHome: paths.dshHome,
+      ...(options.now ? { now: options.now() } : {}),
+    })
+    io.out(json ? JSON.stringify(report, null, 2) : renderReport(report))
+    return report.ok ? 0 : 1
+  }
+
   io.out(`scout 用法：
   scout search <检索词...> [--limit 10] [--json] [--cache <dir>]
   scout plan <诉求...> [--limit 10] [--json] [--cache <dir>]   # 诉求留空 = 热门模式
   scout stats [--json] [--cache <dir>]
+  scout doctor [--json] [--cache <dir>] [--profile <path>] [--dsh-home <dir>]
   scout verify <条目名> [--json] [--cache <dir>] [--dsh-home <dir>]
   scout profile distill [--since 30d] [--min-sessions 2] [--min-count 2] [--dry-run] [--json]
                         [--exclude <workspace 子串>] [--sessions-root <dir>] [--profile <path>]

@@ -74,6 +74,7 @@ scout search "git hooks" --limit 5      # 原始检索
 scout plan "我想让 DSH 能读 PDF"         # 加权推荐 + 画像命中 + 原生能力提示
 scout plan                               # 留空 = 热门模式
 scout stats                              # 索引条目数、来源、新鲜度、画像摘要
+scout doctor                             # 自检：Node、缓存可写、索引新鲜度、画像、TLS 证书
 scout verify dsh-git                     # 装完验证（skill 看目录/frontmatter，插件看 node_modules）
 scout profile distill --dry-run          # 会话日志蒸馏画像（见下节）
 ```

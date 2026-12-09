@@ -5,6 +5,7 @@
 [![release](https://img.shields.io/github/v/release/dacqedqwdwsa/dsh-plugin-scout)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/releases)
 [![npm](https://img.shields.io/badge/npm-GitHub%20Packages-2f6fde)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/pkgs/npm/dsh-plugin-scout)
 [![license](https://img.shields.io/github/license/dacqedqwdwsa/dsh-plugin-scout)](LICENSE)
+[![ci](https://github.com/dacqedqwdwsa/dsh-plugin-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/dacqedqwdwsa/dsh-plugin-scout/actions/workflows/ci.yml)
 
 ## 它解决什么
 
@@ -156,7 +157,18 @@ src/
   cli.ts     # scout profile distill/show
 skills/      # 可选：把 skills/scout 拷到 ~/.dsh/skills/ 可获得完整工作流话术
 docs/        # 架构、设计说明与实现计划
+lib/         # 编译产物，随源码一起入库：git+https:// 安装时不需要构建步骤
 ```
+
+`lib/` 入库是有意的：DSH 装插件时不会替你跑 `npm install && npm run build`，
+所以提交里必须带一份能直接 `require` 的产物。CI 会比对新构建的 `lib/` 与提交内容，
+不一致就失败，避免源码与产物分叉。
+
+## 文档
+
+- [docs/architecture.md](docs/architecture.md)：检索、预排、画像、工具、CLI 的分层与取舍。
+- [docs/plans/](docs/plans/)：逐次迭代的实现计划与踩坑记录。
+- [CHANGELOG.md](CHANGELOG.md)：版本变更。
 
 ## 开发
 

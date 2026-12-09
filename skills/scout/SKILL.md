@@ -49,6 +49,7 @@ description: 在正常对话里识别出「用户反复手动做同一件事、�
    - 返回 `action: "delegate"` → 把 `plan.args` 原样交给 `plugin_manager` 的 `install_bundle`，由宿主执行并重启。
    - 返回 `reason: "conflict"` → 告诉用户目录已存在，问是否删除重装。
 5. **验证**：`scout_verify({ name })`，把 `evidence` 与 `remediation` 如实转述。
+6. **画像补全（可选）**：用户问「你能不能记住我的习惯」或抱怨每次都要重复说明时，引导他用 `node lib/cli.js profile distill --dry-run` 先看会从本机会话日志提炼出什么，确认后再去掉 `--dry-run`；`scout_profile` 的 `get` 可看结果。不要替用户自动运行写盘命令。
 
 ## 裁决契约
 

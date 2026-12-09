@@ -1,6 +1,6 @@
 {
-  "name": "dsh-plugin-scout",
-  "version": "0.1.0",
+  "name": "@dacqedqwdwsa/dsh-plugin-scout",
+  "version": "0.2.0",
   "description": "DSH 选型顾问：把一句诉求变成该装哪个插件/技能、为什么、装没装的决策，并完成安装与验证",
   "type": "module",
   "main": "lib/index.js",
@@ -12,7 +12,8 @@
     "lib/",
     "cordis.patch.yml",
     "skills/",
-    "docs/architecture.md", "data/"
+    "docs/architecture.md",
+    "data/"
   ],
   "keywords": [
     "deepseek-harness",
@@ -25,7 +26,8 @@
   ],
   "license": "MIT",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
   },
   "engines": {
     "node": ">=20"
@@ -67,6 +69,9 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dacqedqwdwsa/dsh-plugin-scout"
   }
 }
-

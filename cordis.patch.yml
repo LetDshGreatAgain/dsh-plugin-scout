@@ -2,5 +2,6 @@
 # 把插件注册进 DSH 的 bundle patch。config 里的字段可在「插件」页的行配置里覆盖。
 - insert:
     - id: scout
-      name: dsh-plugin-scout
+      name: "@dacqedqwdwsa/dsh-plugin-scout"
       config: {}
+

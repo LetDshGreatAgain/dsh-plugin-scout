@@ -52,6 +52,8 @@ export interface ScoutConfig {
   caFile?: string
   /** 企业代理/证书拦截环境：跳过证书校验（不推荐） */
   insecureTls?: boolean
+  /** 是否注入「首轮主动推荐」提示词段，默认 true */
+  prompt?: boolean
 }
 
 /** apply 时写入，供各工具解析缓存/画像路径。 */
@@ -65,6 +67,26 @@ interface ScopedContext {
   tools: ToolRegistry
   effect(fn: () => void | (() => void)): void
 }
+
+interface PromptSectionOptions {
+  name: string
+  order?: number
+  text: string
+}
+
+interface PromptContext {
+  systemPrompt: { section(options: PromptSectionOptions): () => void }
+}
+
+/**
+ * 首轮主动推荐策略。注入为常驻 system prompt 段（约 150 tokens/会话），不随轮次增长；
+ * 工具本身只在模型调用时执行，未调用即零成本。想省这点常驻开销可以把 prompt 设为 false。
+ */
+const SCOUT_POLICY = `## scout 选型策略
+- 会话第一轮：用户如果在描述要完成的任务、反复手动做的事、或缺少的能力，先调 scout_plan 一次；在答复开头用 2–3 行给出 1–2 个候选（名字 + 一句话为什么适合）和安装命令，然后问是否安装。之后轮次不再主动调 scout_plan，除非用户明确问“我该装什么”。
+- 新用户：画像为空时用 scout_plan 空 query（热门模式）取成熟度高的 2–3 个候选让用户挑，并说明 maturity 只代表活跃度不代表质量。
+- 画像：想知道用户偏好先 scout_profile 读取，不要编造；用户说“记住我用 X/别推荐 Y”时用 scout_profile learn。
+- 索引过期（返回 refreshHint）时先问用户是否 scout_sync，不要静默用旧索引下结论。`
 
 export interface PluginContext {
   inject(services: readonly string[], fn: (sctx: ScopedContext) => void): void
@@ -119,11 +141,12 @@ const scoutPlanTool = defineTool({
   description:
     '把用户的一句诉求变成安装计划：在本地插件索引里检索候选插件/技能，返回 1-12 个候选、匹配理由、安装目标，' +
     '外加“该不该装”的裁决契约（verdict）与 DSH 已有能力的提示。' +
-    '当用户问“我该装什么插件/技能”“有没有能帮我做 X 的插件”“这个需求用什么工具”时使用。',
+    '当用户问“我该装什么插件/技能”“有没有能帮我做 X 的插件”“这个需求用什么工具”时使用。' +
+    'query 留空 = 热门模式：按成熟度为新用户推荐一批高实用性插件/技能。',
   parameters: {
     query: {
       type: 'string',
-      description: '用户的原话诉求或关键词（中文即可）',
+      description: '用户的原话诉求或关键词（中文即可）；留空则返回热门推荐',
     },
     keywords: {
       type: 'array',
@@ -139,6 +162,7 @@ const scoutPlanTool = defineTool({
       properties: {
         ok: { type: 'boolean' },
         query: { type: 'string' },
+        popular: { type: 'boolean' },
         total: { type: 'number' },
         candidates: { type: 'array', items: candidateSchema },
         verdictContract: { type: 'string' },
@@ -179,6 +203,7 @@ const scoutPlanTool = defineTool({
       ? {
           ok: true as const,
           query: result.query,
+          popular: result.popular,
           total: result.total,
           candidates: result.candidates.map((candidate) => ({
             ...candidate,
@@ -571,4 +596,12 @@ export function apply(ctx: PluginContext, _config: ScoutConfig = {}): void {
     sctx.effect(() => sctx.tools.register(scoutInstallTool))
     sctx.effect(() => sctx.tools.register(scoutVerifyTool))
   })
+  if (_config.prompt !== false) {
+    ctx.inject(['systemPrompt'], (sctx) => {
+      const promptContext = sctx as unknown as ScopedContext & PromptContext
+      promptContext.effect(() =>
+        promptContext.systemPrompt.section({ name: 'scout:policy', order: 500, text: SCOUT_POLICY }),
+      )
+    })
+  }
 }

@@ -5,13 +5,20 @@ import type { Entry } from '../catalog/types.js'
 import type { NativeFeature } from '../catalog/native.js'
 import type { IndexMeta } from '../catalog/store.js'
 
-function entry(repo: string, name: string, description: string, maturity = 50, keywords: string[] = []): Entry {
+function entry(
+  repo: string,
+  name: string,
+  description: string,
+  maturity = 50,
+  keywords: string[] = [],
+  stars = 100,
+): Entry {
   return {
     repo,
     name,
     description,
     keywords,
-    stars: 100,
+    stars,
     lastCommit: '2026-12-09T00:00:00Z',
     license: 'MIT',
     archived: false,
@@ -22,9 +29,11 @@ function entry(repo: string, name: string, description: string, maturity = 50, k
 }
 
 const entries: Entry[] = [
-  entry('o/grep-plugin', 'dsh-grep', 'grep search across workspace files', 80, ['grep', 'search']),
-  entry('o/memory', 'dsh-memory', 'long term memory for the agent', 60, ['memory']),
-  entry('o/todo', 'dsh-todo', 'todo list manager', 30, ['todo']),
+  entry('o/grep-plugin', 'dsh-grep', 'dsh grep search across workspace files', 80, ['grep', 'search']),
+  entry('o/memory', 'dsh-memory', 'dsh long term memory for the agent', 60, ['memory']),
+  entry('o/todo', 'dsh-todo', 'dsh todo list manager', 30, ['todo']),
+  entry('o/noise', 'noise-tool', 'generic unrelated tool', 95, [], 999),
+  entry('deepseek-ai/deepseek-harness', 'deepseek-harness', 'DeepSeek Harness host', 99, [], 99999),
 ]
 
 const natives: NativeFeature[] = [
@@ -119,6 +128,18 @@ describe('scoutPlan', () => {
     if (!withProfile.ok || !without.ok) throw new Error('unexpected')
     expect(withProfile.profileSummary).toContain('python')
     expect(without.profileSummary).toBeNull()
+  })
+
+  it('treats an empty query as popular mode, filtering non-DSH noise and the host repo', async () => {
+    const result = await scoutPlan({}, deps())
+    if (!result.ok) throw new Error(result.guidance)
+    expect(result.popular).toBe(true)
+    expect(result.candidates.map((candidate) => candidate.repo)).toEqual([
+      'o/grep-plugin',
+      'o/memory',
+      'o/todo',
+    ])
+    expect(result.hint).toContain('热门模式')
   })
 })
 

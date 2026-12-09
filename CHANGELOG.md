@@ -76,6 +76,7 @@
 - 本机画像存储，含文件损坏时的恢复。
 - 端到端冒烟测试，以及 `skills/scout` 工作流话术。
 
+[0.3.4]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/dacqedqwdwsa/dsh-plugin-scout/compare/v0.3.0...v0.3.1

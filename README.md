@@ -39,7 +39,7 @@ dsh plugin install file:D:\path\to\dsh-plugin-scout
 - **首轮**：会话第一轮如果用户在描述任务、反复手动做的事或缺能力，先调一次 `scout_plan`，在回复开头用 2–3 行给 1–2 个候选 + 安装命令，再问是否安装。之后轮次不主动调，避免重复消耗上下文。
 - **新用户**：画像为空时用 `scout_plan` 空 query 进入热门模式，按 stars 给出 DSH 生态里热度高的 2–3 个候选（会过滤掉名称/描述里完全不提 DSH 的噪声仓库和宿主仓库本身）。
 - **常驻成本**：策略段约 150 tokens/会话，不随轮次增长；工具只在你调用时执行。想彻底关掉这段常驻提示，在插件行配置里设 `prompt: false`。
-- 注意：`scout` 目前**不会自动读取你的其他会话记忆**；画像来自 `scout_profile learn`（你说「记住我用 Python」时由模型写入）或界面上手动填写。
+- 注意：`scout` 目前**不会自动读取你的其他会话记忆**；画像来自 `scout_profile learn`（你说「记住我用 Python」时由模型写入）或界面上手动填写。0.3.0 起可以从本机会话日志离线提炼（见「画像素描」），但仍需你手动运行。
 
 ## 首次使用
 
@@ -93,6 +93,28 @@ skill 不是等你问「该装什么」才动。识别到这些意图就主动�
 - 不向任何第三方上报请求；索引通过 GitHub Pages / unpkg 拉取，与浏览网页等价。
 - 索引过期提示策略可配置：`refreshMode: staleOnly | always | never`。
 
+## 画像素描（0.3 实验）
+
+从本机 DSH 会话日志离线提炼画像词条，写入同一个 `~/.dsh/scout/profile.json`：
+
+```bash
+# 先看会采纳什么（不写盘）
+node lib/cli.js profile distill --since 30d --dry-run
+
+# 确认后写入
+node lib/cli.js profile distill --since 30d
+
+# 查看画像与证据
+node lib/cli.js profile show
+```
+
+- 只读 `~/.dsh/sessions/<workspace>/<session-id>/session.v4.jsonl.zstd`（追加式 zstd 帧流，逐帧解析），不联网、不调用模型。
+- 提取文本：会话标题 + 被插入的**用户**消息（`agent/inbox/spliced` 中 `source.kind === "user"`）；否定句（「不要用 X」）整句跳过。
+- 阈值：默认词条出现 **≥2 次且覆盖 ≥2 个会话** 才落盘；`--min-sessions` / `--min-count` 可调。写入时与手工证据合并，同一字段最多 20 条。
+- 证据字段：`profile.evidence["字段:词条"] = { count, sessions, lastSeen, origin }`，`show --json` 可看全量；`--dry-run` 不写盘。
+- 隐私：`--exclude <workspace 名子串>` 跳过指定项目；日志只在本机读取，落盘只有短语与计数。
+- 局限：本地日志是稀疏事件，历史会话里主要能拿到标题与注入消息，所以覆盖不全；完整覆盖留给 0.4 的运行时方案（`ctx.sessionQuery`）。
+
 ## 已知局限
 
 - 检索是零依赖 BM25 + 中文双字切词 + 同义词扩展，对自然语言长句的排序不如语义检索；`scout_plan` 只负责给候选与裁决契约，最终取舍交给调用它的模型。
@@ -104,10 +126,12 @@ skill 不是等你问「该装什么」才动。识别到这些意图就主动�
 ```
 src/
   catalog/   # 索引类型、缓存/同步、BM25、预排、原生能力匹配
-  profile/   # 本机画像存储
+  profile/   # 本机画像存储、证据合并、词表、离线蒸馏
+  sessions/  # 会话日志逐帧解析与信号提取
   tools/     # 六个工具 + 裁决契约 + 卡片渲染
+  cli.ts     # scout profile distill/show
 skills/      # 可选：把 skills/scout 拷到 ~/.dsh/skills/ 可获得完整工作流话术
-docs/        # 架构与设计说明
+docs/        # 架构、设计说明与实现计划
 ```
 
 ## 开发

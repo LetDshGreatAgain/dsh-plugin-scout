@@ -10,7 +10,12 @@ export interface Profile {
   avoid: string[]
   disabled: boolean
   updatedAt: string
+  /** 词条来源与强度；旧文件没有也照常工作。 */
+  evidence?: ProfileEvidence
 }
+
+/** key: `${field}:${term}`；由 evidence.ts 读写。 */
+export type ProfileEvidence = Record<string, { count: number; sessions: number; lastSeen: string; origin: 'manual' | 'distill' }>
 
 export type ProfileTerms = Partial<Pick<Profile, 'stacks' | 'languages' | 'tasks' | 'avoid'>>
 
@@ -55,6 +60,7 @@ export async function readProfile(path = profilePath()): Promise<Profile> {
       avoid: Array.isArray(parsed.avoid) ? parsed.avoid : [],
       disabled: parsed.disabled === true,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date(0).toISOString(),
+      ...(parsed.evidence && typeof parsed.evidence === 'object' ? { evidence: parsed.evidence } : {}),
     }
   } catch {
     await backupCorrupt(path)

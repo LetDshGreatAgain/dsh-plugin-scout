@@ -24,8 +24,13 @@ scout 做三件事：
 
 ```bash
 # GitHub Packages（npm 协议，发布在 @LetDshGreatAgain scope）
+# package 已设为 public，但 GitHub Packages 的 npm registry 一律要求认证（公开包也不例外），
+# 需要一个带 read:packages 的 GitHub PAT：
 npm config set @letdshgreatagain:registry https://npm.pkg.github.com   # 只需配置一次
+npm config set //npm.pkg.github.com/:_authToken <你的 GitHub PAT>       # 只需配置一次
 dsh plugin install npm:@letdshgreatagain/dsh-plugin-scout
+
+# 不方便给 token 的用户请走下面的 zip 或 GitHub 源码方式，二者对公开仓库匿名可用
 
 # Release zip（不需要 npm / git，适合国内网络）
 # 下载 https://github.com/LetDshGreatAgain/dsh-plugin-scout/releases/latest 里的 dsh-plugin-scout-<版本>.zip
